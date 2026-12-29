@@ -13,7 +13,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Where this run comes from
+      - name: Step renamed by the pull request
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           FORK: ${{ github.event.pull_request.head.repo.fork }}
