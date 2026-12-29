@@ -1,0 +1,18 @@
+name: l64-inject
+on:
+  issues:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  triage:
+    if: github.event.label.name == 'l64-demo'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Vulnerable
+        run: echo "Triaging ${{ github.event.issue.title }}"
+      - name: Fixed
+        env:
+          TITLE: ${{ github.event.issue.title }}
+        run: echo "Triaging $TITLE"

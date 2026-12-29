@@ -1,0 +1,32 @@
+name: l64-prt
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+    paths: ['l64/prt/**']
+
+permissions: {}
+
+jobs:
+  build:
+    if: startsWith(github.head_ref, 'l64/')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Where this run comes from
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          FORK: ${{ github.event.pull_request.head.repo.fork }}
+        run: |
+          echo "event:   $GITHUB_EVENT_NAME"
+          echo "ref:     $GITHUB_REF"
+          echo "sha:     $GITHUB_SHA"
+          echo "PR head: $HEAD_SHA (fork: $FORK)"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Run the pull request's build script
+        env:
+          L64_DEMO_SECRET: ${{ secrets.L64_DEMO_SECRET }}
+        run: bash l64/prt/build.sh

@@ -1,0 +1,17 @@
+name: l64-branch
+on:
+  push:
+    branches: ['l64/inject/**']
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Vulnerable
+        run: echo "Building ${{ github.ref_name }}"
+      - name: Fixed
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: echo "Building $BRANCH"

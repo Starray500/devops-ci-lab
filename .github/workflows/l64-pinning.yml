@@ -1,0 +1,18 @@
+name: l64-pinning
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  tag-pinned:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7   # deliberately not pinned
+        with:
+          persist-credentials: false
+
+  sha-pinned-but-nested-tag:
+    runs-on: ubuntu-24.04
+    steps:
+      # pinned by SHA, but it uses setup-python by tag inside
+      - uses: Starray500/devops-ci-lab/l64/actions/outer@91422eb4601f53b1020b8d4fbe73f75a082e0013

@@ -1,0 +1,28 @@
+name: l64-masking
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  leak:
+    runs-on: ubuntu-24.04
+    env:
+      DEMO: ${{ secrets.L64_DEMO_SECRET }}
+    steps:
+      - name: The secret itself is masked
+        run: |
+          echo "secret is $DEMO"
+          echo "on stderr: $DEMO" >&2
+          set -x
+          : "$DEMO"
+      - name: Transformed copies are not
+        run: |
+          echo "base64:   $(printf %s "$DEMO" | base64)"
+          echo "upper:    ${DEMO^^}"
+          echo "prefix:   ${DEMO:0:12}"
+          echo "hex:      $(printf %s "$DEMO" | od -An -tx1 | tr -d ' \n')"
+      - name: Mask what you derive
+        run: |
+          enc=$(printf %s "$DEMO" | base64)
+          echo "::add-mask::$enc"
+          echo "base64:   $enc"
