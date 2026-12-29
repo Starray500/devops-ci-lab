@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -33,5 +34,6 @@ func main() {
 		fmt.Fprintln(w, version)
 	})
 	log.Printf("notes-api %s listening on %s", version, addr)
-	log.Fatal(http.ListenAndServe(addr, nil))
+	srv := &http.Server{Addr: addr, ReadHeaderTimeout: 5 * time.Second}
+	log.Fatal(srv.ListenAndServe())
 }
