@@ -1,0 +1,20 @@
+name: l62 queue
+run-name: l62 queue ${{ inputs.label }}
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        default: run
+
+permissions: {}
+
+concurrency:
+  group: l62-deploy-queue
+  queue: max
+
+jobs:
+  work:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "start ${{ inputs.label }} $(date -u +%T)"; sleep 45
+      - run: echo "done ${{ inputs.label }} $(date -u +%T)"

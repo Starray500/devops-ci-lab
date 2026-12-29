@@ -1,0 +1,36 @@
+name: l62 reusable test
+on:
+  workflow_call:
+    inputs:
+      python:
+        type: string
+        default: '3.14'
+    secrets:
+      report-token:
+        required: false
+    outputs:
+      passed:
+        description: Number of passing tests
+        value: ${{ jobs.test.outputs.passed }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    outputs:
+      passed: ${{ steps.run.outputs.passed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./l62/actions/setup-app
+        with:
+          python: ${{ inputs.python }}
+      - id: run
+        working-directory: l62/app
+        run: |
+          uv run --locked pytest -q | tee out.txt
+          n=$(grep -oE '[0-9]+ passed' out.txt | cut -d' ' -f1)
+          echo "passed=$n" >> "$GITHUB_OUTPUT"

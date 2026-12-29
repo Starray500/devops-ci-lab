@@ -1,0 +1,52 @@
+name: l62 matrix
+on:
+  workflow_dispatch:
+    inputs:
+      break_on:
+        description: Python version whose test should fail
+        default: none
+      fail_fast:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.python }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: ${{ inputs.fail_fast }}
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        python: ['3.13', '3.14', '3.15']
+        exclude:
+          - os: ubuntu-24.04-arm
+            python: '3.13'
+        include:
+          - os: ubuntu-24.04
+            python: '3.15'
+            coverage: true
+    defaults:
+      run:
+        working-directory: l62/app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Tests
+        env:
+          BREAK_ON: ${{ inputs.break_on }}
+        run: |
+          if [ "$BREAK_ON" = "${{ matrix.python }}" ]; then
+            sleep 5   # let the other jobs get going first
+          else
+            sleep 40  # pretend the suite is slow
+          fi
+          uv run --locked pytest -q
+      - if: matrix.coverage
+        run: echo "coverage would run here, on one job only"

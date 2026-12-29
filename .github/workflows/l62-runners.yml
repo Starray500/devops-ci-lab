@@ -1,0 +1,21 @@
+name: l62 runners
+on: workflow_dispatch
+permissions: {}
+jobs:
+  look:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04, ubuntu-24.04-arm, ubuntu-slim]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: What is this machine?
+        run: |
+          . /etc/os-release
+          echo "label=${{ matrix.runner }} os=$VERSION_ID arch=$(uname -m)"
+          echo "kernel=$(uname -r) cpus=$(nproc)"
+          free -g | awk '/Mem:/ {print "mem_gb=" $2}'
+          df -h / | awk 'NR==2 {print "disk_free=" $4}'
+          echo "image=$ImageOS/$ImageVersion"
+          echo "python=$(python3 -V 2>&1) java=$(java -version 2>&1 | head -1)"
+          echo "docker=$(docker --version 2>/dev/null || echo none)"

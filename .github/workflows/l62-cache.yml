@@ -1,0 +1,69 @@
+name: l62 cache and artifacts
+on:
+  workflow_dispatch:
+    inputs:
+      use_cache:
+        type: boolean
+        default: true
+  push:
+    branches: ['l62/**']
+    paths: ['l62/app/**', '.github/workflows/l62-cache.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: l62/app
+    env:
+      UV_CACHE_DIR: /tmp/uv-cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.14'
+          enable-cache: false
+      - if: github.event_name == 'push' || inputs.use_cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/uv-cache
+          key: uv-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('l62/app/uv.lock') }}
+          restore-keys: |
+            uv-${{ runner.os }}-${{ runner.arch }}-
+      - name: Install dependencies (timed)
+        run: |
+          start=$(date +%s.%N)
+          uv sync --locked
+          end=$(date +%s.%N)
+          echo "uv sync took $(echo "$end - $start" | bc) s"
+          du -sh /tmp/uv-cache .venv
+      - run: uv run --locked pytest -q --junitxml=report.xml
+      - run: uv build --out-dir dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notes-dist
+          path: |
+            l62/app/dist/
+            l62/app/report.xml
+          retention-days: 3
+
+  install-check:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notes-dist
+      - run: ls -lR
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.14'
+      - run: |
+          uv venv
+          uv pip install dist/*.whl
+          uv run python -c "from notes import Note; print(Note(title='Built Once').slug())"

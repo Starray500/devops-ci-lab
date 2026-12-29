@@ -1,0 +1,28 @@
+name: l62 deploy
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Try to read the environment secret
+        env:
+          KEY: ${{ secrets.L62_DEPLOY_KEY }}
+        run: |
+          echo "key length outside the environment: ${#KEY}"
+
+  production:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: l62-production
+      url: https://example.com/notes
+    steps:
+      - name: Deploy with the environment secret
+        env:
+          KEY: ${{ secrets.L62_DEPLOY_KEY }}
+        run: |
+          echo "key length inside the environment: ${#KEY}"
+          echo "the key is $KEY"

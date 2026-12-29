@@ -1,0 +1,71 @@
+name: l62 basics
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Where to pretend to deploy
+        type: choice
+        options: [staging, production]
+        default: staging
+      dry_run:
+        type: boolean
+        default: true
+  push:
+    branches: ['l62/**']
+    paths: ['l62/**', '.github/workflows/l62-basics.yml']
+
+permissions: {}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - id: ver
+        run: |
+          echo "version=1.4.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "BUILD_TIME=$(date -u +%H:%M:%S)" >> "$GITHUB_ENV"
+      - name: Show what we know
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          TARGET: ${{ inputs.target }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          echo "event=$EVENT ref=$REF"
+          echo "target=$TARGET dry_run=$DRY_RUN"
+          echo "version=${{ steps.ver.outputs.version }}"
+          echo "built at $BUILD_TIME"
+      - name: Summary
+        run: |
+          {
+            echo "### Plan"
+            echo "| key | value |"
+            echo "|---|---|"
+            echo "| version | ${{ steps.ver.outputs.version }} |"
+            echo "| sha | ${GITHUB_SHA:0:7} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: plan
+    if: github.event_name == 'workflow_dispatch' && !inputs.dry_run
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "deploying ${{ needs.plan.outputs.version }}"
+
+  notify:
+    needs: [plan, deploy]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          PLAN: ${{ needs.plan.result }}
+          DEPLOY: ${{ needs.deploy.result }}
+        run: echo "plan=$PLAN deploy=$DEPLOY"
+
+  notify-default:
+    needs: [plan, deploy]
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "you will not see this when deploy is skipped"

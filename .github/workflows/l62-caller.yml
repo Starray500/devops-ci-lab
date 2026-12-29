@@ -1,0 +1,23 @@
+name: l62 caller
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  tests:
+    strategy:
+      matrix:
+        python: ['3.14', '3.15']
+    uses: ./.github/workflows/l62-reusable-test.yml
+    permissions:
+      contents: read
+    with:
+      python: ${{ matrix.python }}
+
+  report:
+    needs: tests
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          PASSED: ${{ needs.tests.outputs.passed }}
+        run: echo "passed in the last leg to finish = $PASSED"

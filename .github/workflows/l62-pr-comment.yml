@@ -1,0 +1,19 @@
+name: l62 pr comment
+on:
+  pull_request:
+    branches: [main]
+    paths: ['l62/pr-demo/**']
+permissions: {}
+jobs:
+  comment:
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            -f body="coverage: 97% (posted with pull-requests write only)" \
+            --jq .html_url

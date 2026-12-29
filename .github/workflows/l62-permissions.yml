@@ -1,0 +1,29 @@
+name: l62 permissions
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  no-permissions:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Try to label an issue with an empty token
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/labels" \
+            -f name=l62-demo -f color=0e8a16
+
+  with-permission:
+    needs: no-permissions
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - name: Same call, with issues write
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/labels" \
+            -f name=l62-demo -f color=0e8a16 --jq .name

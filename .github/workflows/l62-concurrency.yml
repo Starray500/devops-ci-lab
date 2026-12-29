@@ -1,0 +1,23 @@
+name: l62 concurrency
+run-name: l62 concurrency ${{ inputs.mode }} ${{ inputs.label }}
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [ci, deploy]
+      label:
+        default: run
+
+permissions: {}
+
+concurrency:
+  group: l62-${{ inputs.mode }}
+  cancel-in-progress: ${{ inputs.mode == 'ci' }}
+
+jobs:
+  work:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "start ${{ inputs.label }} $(date -u +%T)"; sleep 45
+      - run: echo "done ${{ inputs.label }} $(date -u +%T)"
