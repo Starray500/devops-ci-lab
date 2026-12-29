@@ -1,0 +1,34 @@
+[project]
+name = "shortlinks"
+version = "0.1.0"
+description = "A tiny link shortener used in the CI/CD lessons"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.120",
+    "uvicorn>=0.38",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "mypy>=1.19",
+    "pytest>=9.0",
+    "ruff>=0.17",
+]
+
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+markers = ["slow: starts a real server (end-to-end)"]
+filterwarnings = ["ignore:Using `httpx` with"]
+
+[tool.ruff]
+line-length = 72
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+strict = true

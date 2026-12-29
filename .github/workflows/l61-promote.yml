@@ -1,0 +1,57 @@
+name: l61-promote
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      sha256: ${{ steps.hash.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          working-directory: l61
+      - run: uv build --wheel
+        working-directory: l61
+      - id: hash
+        run: |
+          sha256sum l61/dist/*.whl
+          sum=$(sha256sum l61/dist/*.whl | cut -d' ' -f1)
+          echo "sha256=$sum" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheel
+          path: l61/dist/*.whl
+
+  staging:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps: &deploy
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wheel
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Verify, install and smoke-test
+        env:
+          EXPECTED: ${{ needs.build.outputs.sha256 }}
+          APP_VERSION: ${{ github.sha }}
+        run: |
+          echo "$EXPECTED  $(ls *.whl)" | sha256sum -c
+          uv venv -q --python 3.14 /tmp/app
+          uv pip install -q --python /tmp/app *.whl
+          /tmp/app/bin/uvicorn shortlinks.app:app --port 8610 &
+          sleep 3
+          curl -fsS http://127.0.0.1:8610/healthz
+
+  production:
+    needs: [build, staging]
+    runs-on: ubuntu-24.04
+    steps: *deploy

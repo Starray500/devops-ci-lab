@@ -1,0 +1,35 @@
+name: l61-naive
+on:
+  workflow_dispatch:
+  push:
+    branches: ['l61/**']
+
+permissions:
+  contents: read
+
+jobs:
+  everything:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: l61
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential sqlite3
+      - name: Install Python packages
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -e . httpx mypy pytest ruff
+      - name: All tests
+        run: .venv/bin/pytest -q
+      - name: Type check
+        run: .venv/bin/mypy src tests
+      - name: Lint
+        run: |
+          .venv/bin/ruff check .
+          .venv/bin/ruff format --check .
+      - name: Build
+        run: .venv/bin/pip wheel --no-deps -w dist .
