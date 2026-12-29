@@ -44,7 +44,7 @@ def seed(dsn, items):
             db.add_item(c, sku, name, stock)
 
 
-def test_inventory_honours_its_contracts(provider, dsn):
+def test_inventory_honors_its_contracts(provider, dsn):
     states = {
         "item ABC-1 exists": lambda **_: seed(dsn, [("ABC-1", "Mug", 5)]),
         "no items exist": lambda **_: seed(dsn, []),
