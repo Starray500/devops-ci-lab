@@ -1,5 +1,6 @@
 name: pr-report
 on:
+  # zizmor: ignore[dangerous-triggers] never runs PR code; artifact is data
   workflow_run:
     workflows: [pr-checks]
     types: [completed]
