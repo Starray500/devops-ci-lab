@@ -9,10 +9,10 @@
     [
       "@semantic-release/github",
       {
-        "successComment": false,
-        "failComment": false,
-        "releasedLabels": false,
-        "draftRelease": true
+        "draftRelease": true,
+        "successCommentCondition": false,
+        "failCommentCondition": false,
+        "releasedLabels": false
       }
     ]
   ]
