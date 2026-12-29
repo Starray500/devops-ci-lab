@@ -1,0 +1,46 @@
+name: l66-deploy
+on:
+  push:
+    branches: ["l66/**"]
+    paths: ["l66/src/**", "l66/smoke/**", "l66/load/**", ".github/workflows/l66-deploy.yml"]
+
+permissions: {}
+
+defaults:
+  run:
+    working-directory: l66
+
+jobs:
+  staging:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image once
+        run: docker build -q -t "shop:$VERSION" --build-arg "APP_VERSION=$VERSION" .
+      - name: Deploy to a throwaway staging (database + app)
+        run: |
+          docker network create staging
+          docker run -d --name db --network staging -e POSTGRES_USER=shop \
+            -e POSTGRES_PASSWORD=shop-pw -e POSTGRES_DB=shop postgres:18-alpine
+          until docker exec db pg_isready -qU shop -d shop; do sleep 1; done
+          docker exec -i db psql -qU shop -d shop < smoke/staging-seed.sql
+          docker run -d --name app --network staging -p 8000:8000 \
+            -e DATABASE_URL=postgresql://shop:shop-pw@db/shop "shop:$VERSION"
+      - name: Smoke test
+        run: ./smoke/smoke.sh http://localhost:8000 "$VERSION"
+      - name: Short load test
+        run: |
+          mkdir -p reports
+          docker run --rm --network host -v "$PWD/load:/load" \
+            -v "$PWD/reports:/reports" -e BASE_URL=http://localhost:8000 \
+            -e DURATION=20s grafana/k6:2.4.0 run --quiet \
+            --summary-export /reports/k6.json /load/items.js
+      - name: App logs on failure
+        if: failure()
+        run: docker logs app

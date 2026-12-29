@@ -1,0 +1,49 @@
+name: l66-shards
+on:
+  push:
+    branches: ["l66/**"]
+    paths: ["l66/shard-demo/**", ".github/workflows/l66-shards.yml"]
+
+permissions: {}
+
+defaults:
+  run:
+    working-directory: l66/shard-demo
+
+jobs:
+  serial:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv run --frozen pytest
+
+  shard:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [by-count, by-time]
+        group: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Shard ${{ matrix.group }} of 4, ${{ matrix.mode }}
+        env:
+          GROUP: ${{ matrix.group }}
+          MODE: ${{ matrix.mode }}
+        run: |
+          if [[ $MODE == by-time ]]; then
+            args=(--splitting-algorithm least_duration)
+          else
+            args=(--durations-path no-such-file.json)
+          fi
+          uv run --frozen pytest --splits 4 --group "$GROUP" "${args[@]}"

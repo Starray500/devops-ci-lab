@@ -1,0 +1,83 @@
+name: l66-ci
+on:
+  pull_request:
+    paths: ["l66/**", ".github/workflows/l66-*.yml"]
+  push:
+    branches: ["l66/**"]
+    paths: ["l66/**", ".github/workflows/l66-*.yml"]
+
+permissions: {}
+
+concurrency:
+  group: l66-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: l66
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen ruff format --check .
+
+  unit:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv run --frozen pytest tests/unit
+
+  full:
+    needs: [lint, unit]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: shop
+          POSTGRES_PASSWORD: shop-pw
+          POSTGRES_DB: shop
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U shop"
+          --health-interval 2s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql://shop:shop-pw@localhost:5432/shop
+      PACT_DO_NOT_TRACK: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: All tests, with reports and a coverage gate
+        run: >-
+          uv run --frozen pytest
+          --junitxml=reports/junit.xml
+          --cov=shop --cov-fail-under=90
+          --cov-report=xml:reports/coverage.xml
+          --cov-report=html:reports/htmlcov
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: python3 ../.github/scripts/l66-summary.py reports/junit.xml >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: test-reports
+          path: l66/reports/
+          retention-days: 14

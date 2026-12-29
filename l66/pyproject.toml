@@ -1,0 +1,39 @@
+[project]
+name = "shop"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+  "fastapi",
+  "uvicorn",
+  "psycopg[binary]",
+  "httpx",
+]
+
+[dependency-groups]
+dev = [
+  "pytest",
+  "pytest-cov",
+  "pytest-split",
+  "pytest-rerunfailures",
+  "pytest-github-actions-annotate-failures",
+  "testcontainers[postgres]",
+  "pact-python",
+  "ruff",
+  "pytest-repeat>=0.9.4",
+]
+
+[build-system]
+requires = ["uv_build"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "integration: needs a real PostgreSQL",
+  "contract: Pact consumer and provider tests",
+  "quarantine(owner, until): known flaky, tracked",
+]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 79
