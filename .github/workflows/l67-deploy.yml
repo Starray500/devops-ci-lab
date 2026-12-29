@@ -1,0 +1,58 @@
+name: l67-deploy
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      digest:
+        type: string
+        required: true
+
+permissions: {}
+
+env:
+  IMAGE: ghcr.io/starray500/devops-ci-lab-l67-notes-api
+  SIGNER: .github/workflows/l67-pipeline.yml
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      packages: read
+      attestations: read
+    env:
+      DIGEST: ${{ inputs.digest }}
+      TARGET: ${{ inputs.environment }}
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: vars.L67_SIGN == 'true'
+        name: Verify provenance before deploying
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh attestation verify "oci://$IMAGE@$DIGEST" \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/$SIGNER"
+      - if: vars.L67_SIGN == 'true'
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - if: vars.L67_SIGN == 'true'
+        name: Verify the signature before deploying
+        run: |
+          id="https://github.com/$GITHUB_REPOSITORY/$SIGNER@refs/heads/l67/release"
+          cosign verify "$IMAGE@$DIGEST" \
+            --certificate-identity "$id" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            > /dev/null
+      - name: Deploy (a stand-in that runs the container here)
+        run: |
+          docker run -d --name notes-api -p 8670:8080 "$IMAGE@$DIGEST"
+          sleep 2
+          echo "$TARGET is running $IMAGE@$DIGEST"
+          echo "version: $(curl -fsS localhost:8670/version)"

@@ -1,0 +1,17 @@
+name: l67-on-release
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  announce:
+    if: startsWith(github.event.release.tag_name, 'l67-')
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - run: echo "release $TAG was published by $WHO"
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          WHO: ${{ github.actor }}
