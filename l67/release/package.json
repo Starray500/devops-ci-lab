@@ -1,0 +1,7 @@
+{
+  "name": "l67-release-tools",
+  "private": true,
+  "devDependencies": {
+    "semantic-release": "26.0.3"
+  }
+}
