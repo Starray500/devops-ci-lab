@@ -1,6 +1,7 @@
 """Short codes and URL checks."""
 
 import hashlib
+import os
 import string
 from urllib.parse import urlsplit
 
