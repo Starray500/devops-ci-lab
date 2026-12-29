@@ -28,7 +28,7 @@ jobs:
           docker network create staging
           docker run -d --name db --network staging -e POSTGRES_USER=shop \
             -e POSTGRES_PASSWORD=shop-pw -e POSTGRES_DB=shop postgres:18-alpine
-          until docker exec db pg_isready -qU shop -d shop; do sleep 1; done
+          until docker exec db pg_isready -qh 127.0.0.1 -U shop -d shop; do sleep 1; done
           docker exec -i db psql -qU shop -d shop < smoke/staging-seed.sql
           docker run -d --name app --network staging -p 8000:8000 \
             -e DATABASE_URL=postgresql://shop:shop-pw@db/shop "shop:$VERSION"
