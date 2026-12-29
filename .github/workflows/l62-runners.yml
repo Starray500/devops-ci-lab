@@ -19,3 +19,6 @@ jobs:
           echo "image=$ImageOS/$ImageVersion"
           echo "python=$(python3 -V 2>&1) java=$(java -version 2>&1 | head -1)"
           echo "docker=$(docker --version 2>/dev/null || echo none)"
+      - name: Can it run a container?
+        continue-on-error: true
+        run: docker run --rm alpine:3.23 echo "container ok"
