@@ -37,10 +37,12 @@ jobs:
       - name: Short load test
         run: |
           mkdir -p reports
-          docker run --rm --network host -v "$PWD/load:/load" \
-            -v "$PWD/reports:/reports" -e BASE_URL=http://localhost:8000 \
+          docker run --rm --network host --user "$(id -u):$(id -g)" \
+            -v "$PWD/load:/load" -v "$PWD/reports:/reports" \
+            -e BASE_URL=http://localhost:8000 \
             -e DURATION=20s grafana/k6:2.4.0 run --quiet \
             --summary-export /reports/k6.json /load/items.js
+          jq '.metrics.http_req_duration' reports/k6.json
       - name: App logs on failure
         if: failure()
         run: docker logs app
