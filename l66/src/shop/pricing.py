@@ -1,4 +1,4 @@
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_EVEN, Decimal
 
 
 def line_total(price: Decimal, qty: int, discount: int = 0) -> Decimal:
@@ -8,4 +8,4 @@ def line_total(price: Decimal, qty: int, discount: int = 0) -> Decimal:
     if not 0 <= discount <= 100:
         raise ValueError("discount must be 0-100")
     total = price * qty * (100 - discount) / 100
-    return total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return total.quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)
