@@ -1,0 +1,15 @@
+name: Set up the notes app
+description: Install uv and Python, then sync the locked dependencies
+inputs:
+  python:
+    description: Python version
+    default: '3.14'
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        python-version: ${{ inputs.python }}
+    - shell: bash
+      working-directory: l62/app
+      run: uv sync --locked

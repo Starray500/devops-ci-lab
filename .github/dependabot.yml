@@ -1,0 +1,9 @@
+version: 2
+updates:
+  # Lesson 6.2: watch one composite action's pins.
+  - package-ecosystem: github-actions
+    directories:
+      - /l62/actions/old-pin
+    schedule:
+      interval: weekly
+    labels: [l62]
