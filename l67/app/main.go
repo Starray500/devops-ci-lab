@@ -25,7 +25,11 @@ func main() {
 	http.HandleFunc("/readyz", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprintln(w, "ready")
 	})
-	http.HandleFunc("/version", func(w http.ResponseWriter, _ *http.Request) {
+	http.HandleFunc("/version", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
 		fmt.Fprintln(w, version)
 	})
 	log.Printf("notes-api %s listening on %s", version, addr)
