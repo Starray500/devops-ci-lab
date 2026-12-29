@@ -1,0 +1,10 @@
+name: l64-outer
+description: A composite action that uses another action by tag
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v7
+      with:
+        python-version: '3.14'
+    - run: python --version
+      shell: bash
