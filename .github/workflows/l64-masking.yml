@@ -18,11 +18,12 @@ jobs:
       - name: Transformed copies are not
         run: |
           echo "base64:   $(printf %s "$DEMO" | base64)"
+          echo "base64x2: $(printf %s "$DEMO" | base64 | base64)"
           echo "upper:    ${DEMO^^}"
           echo "prefix:   ${DEMO:0:12}"
           echo "hex:      $(printf %s "$DEMO" | od -An -tx1 | tr -d ' \n')"
       - name: Mask what you derive
         run: |
-          enc=$(printf %s "$DEMO" | base64)
+          enc=$(printf %s "$DEMO" | base64 | base64)
           echo "::add-mask::$enc"
-          echo "base64:   $enc"
+          echo "base64x2: $enc"
